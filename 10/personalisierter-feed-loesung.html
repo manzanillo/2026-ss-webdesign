@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- LÖSUNG / VORBILD zu personalisierter-feed.html
+     Nutzt diese Datei als Referenz – sie zeigt die fertige Profiling-Logik.
+     Die einzigen Unterschiede zur Aufgabe stehen im unteren <script>-Teil. -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lösung — Personalisierter Feed</title>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #faf9f7;
+      color: #1a1a1a;
+      line-height: 1.5;
+      padding: 3rem 1.5rem;
+    }
+
+    .page {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    header { grid-column: 1 / -1; margin-bottom: 1rem; }
+    h1 { font-size: 1.6rem; font-weight: 700; }
+    header p { color: #666; font-size: .95rem; margin-top: .35rem; }
+
+    .feed { display: flex; flex-direction: column; gap: .9rem; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e6e4e0;
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .card .icon { font-size: 1.8rem; }
+    .card h3 { font-size: 1.05rem; margin-bottom: .2rem; }
+    .card .teaser { color: #666; font-size: .9rem; }
+
+    .tag {
+      display: inline-block;
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: #fff;
+      background: #888;
+      padding: .12rem .5rem;
+      border-radius: 999px;
+      margin-bottom: .4rem;
+    }
+    .tag.Tech     { background: #2563eb; }
+    .tag.Sport    { background: #16a34a; }
+    .tag.Kultur   { background: #9333ea; }
+    .tag.Politik  { background: #dc2626; }
+
+    .read-btn {
+      padding: .5rem 1rem;
+      font-size: .9rem;
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+    .read-btn:hover { background: #333; }
+
+    aside {
+      position: sticky;
+      top: 2rem;
+      background: #fff;
+      border: 1px solid #e6e4e0;
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    aside h2 { font-size: .95rem; margin-bottom: .25rem; }
+    aside .hint { font-size: .8rem; color: #888; margin-bottom: 1rem; }
+
+    .bar-row { margin-bottom: .7rem; }
+    .bar-row .label {
+      display: flex;
+      justify-content: space-between;
+      font-size: .8rem;
+      margin-bottom: .2rem;
+    }
+    .bar-track {
+      height: 8px;
+      background: #f0efec;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #1a1a1a;
+      border-radius: 999px;
+      transition: width .3s ease;
+    }
+
+    .reset-btn {
+      margin-top: 1rem;
+      width: 100%;
+      padding: .55rem;
+      font-size: .85rem;
+      background: none;
+      color: #dc2626;
+      border: 1px solid #f0c5c5;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .reset-btn:hover { background: #fef2f2; }
+
+    @media (max-width: 720px) {
+      .page { grid-template-columns: 1fr; }
+      aside { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>Dein Feed</h1>
+      <p>Klick auf „Lesen“ – der Feed lernt aus deinem Verhalten und sortiert sich neu.</p>
+    </header>
+
+    <main class="feed" id="feed"></main>
+
+    <aside>
+      <h2>Warum sehe ich das?</h2>
+      <p class="hint">Dein (implizit erlerntes) Interessenprofil:</p>
+      <div id="profile"></div>
+      <button class="reset-btn" id="resetBtn">Profil zurücksetzen</button>
+    </aside>
+  </div>
+
+  <script>
+    const CATEGORIES = ['Tech', 'Sport', 'Kultur', 'Politik'];
+
+    const ARTICLES = [
+      { id: 1, category: 'Tech',    icon: '💻', title: 'Neues KI-Modell schreibt CSS',        teaser: 'Was bedeutet das für Designer?' },
+      { id: 2, category: 'Sport',   icon: '⚽', title: 'Dramatisches Finale am Wochenende',   teaser: 'Tor in der Nachspielzeit.' },
+      { id: 3, category: 'Kultur',  icon: '🎭', title: 'Theaterpremiere begeistert',          teaser: 'Kritiker sind sich einig.' },
+      { id: 4, category: 'Politik', icon: '🏛️', title: 'Neues Datenschutzgesetz geplant',     teaser: 'Strengere Regeln für Tracking.' },
+      { id: 5, category: 'Tech',    icon: '🔋', title: 'Akku-Durchbruch im Labor',            teaser: 'Doppelte Laufzeit versprochen.' },
+      { id: 6, category: 'Sport',   icon: '🏅', title: 'Rekord beim Marathon',                teaser: 'Bestzeit pulverisiert.' },
+      { id: 7, category: 'Kultur',  icon: '🎬', title: 'Überraschungshit im Kino',            teaser: 'Niemand hatte damit gerechnet.' },
+      { id: 8, category: 'Politik', icon: '🗳️', title: 'Wahlbeteiligung steigt',              teaser: 'Analyse der Zahlen.' },
+    ];
+
+    const STORAGE_KEY = 'feed-profil';
+
+    const feedEl    = document.getElementById('feed');
+    const profileEl = document.getElementById('profile');
+    const resetBtn  = document.getElementById('resetBtn');
+
+    function renderFeed(articles) {
+      feedEl.innerHTML = '';
+      articles.forEach(a => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <span class="icon">${a.icon}</span>
+          <div>
+            <span class="tag ${a.category}">${a.category}</span>
+            <h3>${a.title}</h3>
+            <p class="teaser">${a.teaser}</p>
+          </div>
+          <button class="read-btn">Lesen</button>
+        `;
+        card.querySelector('.read-btn')
+            .addEventListener('click', () => trackInterest(a.category));
+        feedEl.appendChild(card);
+      });
+    }
+
+    function renderProfile(profile) {
+      const max = Math.max(1, ...CATEGORIES.map(c => profile[c] || 0));
+      profileEl.innerHTML = '';
+      CATEGORIES.forEach(c => {
+        const score = profile[c] || 0;
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        row.innerHTML = `
+          <div class="label"><span>${c}</span><span>${score}</span></div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(score / max) * 100}%"></div>
+          </div>
+        `;
+        profileEl.appendChild(row);
+      });
+    }
+
+    // ---- Profiling-Logik (Lösung) ------------------------------
+
+    // 1) Profil laden – oder ein leeres Profil aufbauen.
+    function loadProfile() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) return JSON.parse(stored);
+      const empty = {};
+      CATEGORIES.forEach(c => empty[c] = 0);
+      return empty;
+    }
+
+    // 2) Profil persistieren.
+    function saveProfile(profile) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    }
+
+    // 3) Content-based Re-Ranking: stärkstes Interesse zuerst.
+    function sortByInterest(profile) {
+      return [...ARTICLES].sort(
+        (a, b) => (profile[b.category] || 0) - (profile[a.category] || 0)
+      );
+    }
+
+    // 4) Implizites Signal: Klick = +1 für die Kategorie.
+    function trackInterest(category) {
+      const profile = loadProfile();
+      profile[category] = (profile[category] || 0) + 1;
+      saveProfile(profile);
+      renderFeed(sortByInterest(profile));
+      renderProfile(profile);
+    }
+
+    // 5) Kontrolle & Agency: Profil löschen.
+    resetBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      init();
+    });
+
+    function init() {
+      const profile = loadProfile();
+      renderFeed(sortByInterest(profile));
+      renderProfile(profile);
+    }
+
+    init();
+  </script>
+</body>
+</html>
